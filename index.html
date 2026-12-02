@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4d1018">
-<meta name="description" content="Live weighing for Bluetooth and RS-232 scales: big display, tare, target check, formula weighing and logs.">
+<meta name="description" content="Scan can QR codes, weigh on a Bluetooth or RS-232 scale, and sync records to Google Sheets. Works offline.">
 <title>Weighing Station</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -208,6 +208,59 @@ details p{margin:0 0 8px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--m-900);color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px);text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ---------- QR + sync ---------- */
+.qr-card{display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);transition:box-shadow .2s,border-color .2s}
+.qr-card.has-code{border-color:var(--m-200)}
+.qr-card.flash{animation:qrflash 1s}
+@keyframes qrflash{0%,100%{box-shadow:var(--shadow)}25%,60%{box-shadow:0 0 0 4px var(--m-200)}}
+.qr-scan{flex:none;height:48px;padding:0 18px}
+.qr-scan svg{width:20px;height:20px}
+.qr-main{flex:1;min-width:0}
+.hide-lg{display:none}
+@media (max-width:600px){.hide-lg{display:inline}}
+.qr-line{display:flex;gap:8px}
+.qr-input{height:48px;font-size:17px;font-weight:700;font-family:Consolas,"Cascadia Mono","Roboto Mono",monospace;letter-spacing:.3px}
+.qr-input::placeholder{font-family:"Segoe UI",system-ui,sans-serif;font-weight:500;letter-spacing:0}
+.qr-clear{flex:none;width:48px;height:48px;padding:0}
+.qr-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.qr-parts:empty{display:none}
+.part{font-size:12.5px;background:var(--m-50);border:1px solid var(--m-100);border-radius:8px;padding:3px 9px;color:var(--muted);white-space:nowrap}
+.part b{color:var(--ink);font-weight:700;margin-left:4px}
+.qr-dup{margin-top:10px;font-size:13px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:7px 10px}
+.sync-strip{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+.sync-strip .ico{width:10px;height:10px;border-radius:50%;background:#bfa5a9;flex:none}
+.sync-strip.ok .ico{background:var(--ok)}
+.sync-strip.warn .ico{background:#e0a030}
+.sync-strip.bad .ico{background:var(--bad)}
+.sync-strip.busy .ico{background:var(--m);animation:pulse 1s infinite}
+.sync-strip.bad{color:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+.sync-strip [data-sync-text]{flex:1;min-width:0}
+.sync-strip .btn{flex:none}
+.badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e0a030;color:#fff;font-size:11px;font-weight:800;line-height:1}
+.tab[aria-selected="true"] .badge{background:var(--cream);color:var(--m-900)}
+.code{font-family:Consolas,"Cascadia Mono","Roboto Mono",monospace;font-size:13.5px}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0a030;vertical-align:middle}
+.sdot.ok{background:var(--ok)}
+.recent .sdot{flex:none}
+.ldot{display:none;margin-right:6px}
+.example{font-size:13px;color:var(--muted);background:var(--m-50);border-radius:10px;padding:10px 12px;margin:-4px 0 14px}
+.example .part{background:#fff}
+.gs-status{font-size:13px;margin:10px 0 0;font-weight:600}
+.gs-status.ok{color:var(--ok)}
+.gs-status.bad{color:var(--bad)}
+.steps{margin:0;padding-left:20px}
+.steps li{margin-bottom:8px}
+/* camera scanner */
+.scanner{position:fixed;inset:0;z-index:60;background:rgba(26,5,9,.94);display:flex;align-items:center;justify-content:center;padding:20px}
+.scan-box{position:relative;width:100%;max-width:560px;height:min(72vh,600px);border-radius:20px;overflow:hidden;background:#000}
+.scan-box video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-frame{position:absolute;left:50%;top:50%;width:min(64%,280px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:20px;border:3px solid var(--gold);box-shadow:0 0 0 9999px rgba(0,0,0,.38)}
+.scan-msg{position:absolute;top:0;left:0;right:0;padding:16px 18px;color:#fff;font-weight:600;text-align:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.scan-actions{position:absolute;bottom:0;left:0;right:0;padding:18px;display:flex;gap:10px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.scan-actions .btn{min-width:120px}
+body.no-scroll{overflow:hidden}
+
 /* ---------- small screens ---------- */
 @media (max-width:860px){.grid2{grid-template-columns:1fr}}
 @media (max-width:760px){
@@ -215,6 +268,9 @@ details p{margin:0 0 8px}
   .tab{flex-direction:column;gap:3px;font-size:11.5px;padding:7px 4px}
   .tab svg{width:22px;height:22px}
   .tab[aria-selected="true"]{background:var(--m-50);color:var(--m)}
+  .tab{position:relative}
+  .tab .badge{position:absolute;top:2px;left:calc(50% + 6px)}
+  .tab[aria-selected="true"] .badge{background:#e0a030;color:#fff}
   body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 }
@@ -235,6 +291,17 @@ details p{margin:0 0 8px}
   .ftable .tcol{width:74px}
   .ftable td{padding:6px 4px}
   #sConfirm{width:100%}
+  .qr-card{flex-direction:column;align-items:stretch;padding:10px;gap:8px}
+  .qr-scan{width:100%;font-size:16px}
+  .qr-input{font-size:16px;padding:10px}
+  .qr-parts{gap:5px;margin-top:8px}
+  .part{font-size:12px;padding:2px 7px}
+  .scanner{padding:0}
+  .scan-box{max-width:none;height:100%;border-radius:0}
+  .sync-strip{font-size:13px}
+  .ldot{display:inline-block}
+  td .ld{display:block;font-size:12px;color:var(--muted)}
+  td.code{font-size:12.5px;word-break:break-all}
   th,td{padding:9px 8px}
   .steps-list .c-idx{display:none}
   .step-name{font-size:22px}
@@ -258,7 +325,7 @@ details p{margin:0 0 8px}
 <nav class="tabs" role="tablist">
   <button class="tab" role="tab" data-tab="weigh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="10" rx="2.5"/><path d="M6 6h12"/><path d="M12 6v4"/><path d="M7 15h4"/></svg><span>Weigh</span></button>
   <button class="tab" role="tab" data-tab="formula"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9V3"/><path d="M7.5 15h9"/></svg><span>Formula</span></button>
-  <button class="tab" role="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Log</span></button>
+  <button class="tab" role="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Log</span><span class="badge hidden" id="logBadge"></span></button>
   <button class="tab" role="tab" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></button>
 </nav>
 
@@ -267,6 +334,17 @@ details p{margin:0 0 8px}
 
   <!-- ================= WEIGH ================= -->
   <section class="panel" id="panel-weigh">
+    <div class="qr-card" id="qrCard">
+      <button class="btn btn-primary qr-scan" id="btnScan" title="Scan the QR code with the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h1.5M17 13v1.5M13 17h4M15.5 15.5V17"/></svg><span>Scan<span class="hide-lg"> QR code</span></span></button>
+      <div class="qr-main">
+        <div class="qr-line">
+          <input class="inp qr-input" id="qrInput" placeholder="Scan or type the can code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Can QR code">
+          <button class="btn qr-clear hidden" id="qrClear" title="Clear code" aria-label="Clear code">✕</button>
+        </div>
+        <div class="qr-parts" id="qrParts"></div>
+        <div class="qr-dup hidden" id="qrDup"></div>
+      </div>
+    </div>
     <div class="display stale" id="lcd" aria-live="polite">
       <div class="d-top">
         <span class="chip" id="stableBadge">NO DATA</span>
@@ -284,7 +362,7 @@ details p{margin:0 0 8px}
         <div class="bar" id="chkBar"><i></i></div>
       </div>
       <div class="d-actions when-on">
-        <button class="btn btn-glass" id="btnTare">Tare <span class="kbd hide-sm">T</span></button>
+        <button class="btn btn-glass" id="btnTare">Tare</button>
         <button class="btn btn-glass" id="btnClearTare">Clear tare</button>
         <button class="btn btn-cream" id="btnRecord">Record weight <span class="kbd hide-sm">Space</span></button>
       </div>
@@ -304,11 +382,12 @@ details p{margin:0 0 8px}
         <button class="btn btn-glass btn-sm" data-demo="0">Empty</button>
       </div>
     </div>
+    <div class="sync-strip off" data-sync-strip><span class="ico"></span><span data-sync-text>…</span><button class="btn btn-sm btn-primary" data-sync>Sync now</button></div>
 
     <div class="grid2">
       <div class="card">
         <h2>Record options</h2>
-        <div class="field"><label for="label">Label or product</label><input class="inp" id="label" placeholder="e.g. Lavender oil 100 g" autocomplete="off"></div>
+        <div class="field"><label for="label">Note (optional, saved with each record)</label><input class="inp" id="label" placeholder="e.g. Line 2, morning shift" autocomplete="off"></div>
         <div class="row">
           <div class="field"><label for="target">Target weight (g)</label><input class="inp num" id="target" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Off"></div>
           <div class="field"><label for="tol">± Tolerance (g)</label><input class="inp num" id="tol" type="number" inputmode="decimal" step="0.01" min="0"></div>
@@ -415,24 +494,72 @@ details p{margin:0 0 8px}
   <!-- ================= LOG ================= -->
   <section class="panel" id="panel-log">
     <div class="card">
+      <div class="sync-strip off" data-sync-strip style="margin-bottom:16px"><span class="ico"></span><span data-sync-text>…</span><button class="btn btn-sm btn-primary" data-sync>Sync now</button></div>
       <div class="card-head">
         <h2>Weighing log <span class="count" id="logCount"></span></h2>
         <div class="btn-row">
           <button class="btn btn-sm" id="logCopy">Copy for Excel</button>
           <button class="btn btn-sm" id="logCsv">Download CSV</button>
-          <button class="btn btn-sm btn-danger" id="logClear">Clear</button>
+          <button class="btn btn-sm" id="logPrune">Remove synced</button>
+          <button class="btn btn-sm btn-danger" id="logClear">Clear all</button>
         </div>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th class="hide-sm">#</th><th>Time</th><th>Label</th><th class="r">Net weight</th><th class="hide-sm">Status</th><th></th></tr></thead>
+        <thead><tr><th>Time</th><th>QR code</th><th class="r">Net weight</th><th class="hide-sm">Note</th><th class="hide-sm">Stable</th><th class="hide-sm">Sheet</th><th></th></tr></thead>
         <tbody id="logBody"></tbody>
       </table></div>
-      <p class="hint" style="margin-top:12px">Records are saved in this browser on this device only. Download a CSV to keep them safe.</p>
+      <p class="hint" style="margin-top:12px">Records are kept on this device until you remove them, even after they're synced. <b>Remove synced</b> frees space; the Google Sheet keeps its copy.</p>
     </div>
   </section>
 
   <!-- ================= SETTINGS ================= -->
   <section class="panel" id="panel-settings">
+    <div class="grid2">
+      <div class="card" id="gsCard">
+        <h2>Google Sheet sync</h2>
+        <div class="field"><label for="gsUrl">Web app URL</label><input class="inp" id="gsUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" inputmode="url"></div>
+        <div class="row">
+          <div class="field"><label for="gsKey">Sync key</label><input class="inp code" id="gsKey" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="station">This device's name</label><input class="inp" id="station" placeholder="e.g. Phone 1" autocomplete="off"></div>
+        </div>
+        <div class="toggle-row">
+          <div><b>Sync automatically</b><span>When online, a few seconds after each record</span></div>
+          <input type="checkbox" class="switch" id="autoSync" aria-label="Sync automatically">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="gsTest">Test connection</button>
+          <button class="btn" id="gsCopy">Copy setup script</button>
+          <a class="btn hidden" id="gsOpen" target="_blank" rel="noopener">Open sheet ↗</a>
+        </div>
+        <p class="gs-status" id="gsStatus"></p>
+        <details style="margin-top:14px">
+          <summary>One-time setup (about 5 minutes)</summary>
+          <ol class="steps">
+            <li>Create a blank Google Sheet (go to <b>sheets.new</b>) and name it, for example <i>Can weighing records</i>.</li>
+            <li>In the sheet, open <b>Extensions → Apps Script</b> and delete the code that's there.</li>
+            <li>Press <b>Copy setup script</b> above, paste it into Apps Script, then click <b>Save</b>. Your sync key is already inside it.</li>
+            <li>Click <b>Deploy → New deployment</b>. Click the gear ⚙ and choose <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then click <b>Deploy</b>.</li>
+            <li>Click <b>Authorize access</b> and choose your Google account. If Google warns the app isn't verified, click <b>Advanced → Go to … (unsafe)</b> → <b>Allow</b>. This is your own script.</li>
+            <li>Copy the <b>Web app URL</b> (it ends in <b>/exec</b>), paste it above and press <b>Test connection</b>.</li>
+            <li>On your other devices, enter the same URL and the same sync key, and give each device its own name.</li>
+          </ol>
+          <p class="hint">The records go into a tab called <b>Weighings</b>. If you change the script later, use <b>Deploy → Manage deployments → Edit → Version: New version</b> so the URL stays the same.</p>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>QR codes</h2>
+        <div class="toggle-row">
+          <div><b>QR code required</b><span>A weight can't be recorded until a code is scanned</span></div>
+          <input type="checkbox" class="switch" id="qrRequired" aria-label="QR code required">
+        </div>
+        <div class="field"><label for="qrFields">Column names for the parts of the code</label><input class="inp" id="qrFields" autocomplete="off"></div>
+        <div class="field"><label for="qrSep">Parts are separated by</label><input class="inp code" id="qrSep" autocomplete="off" style="max-width:110px"></div>
+        <div class="example" id="qrExample"></div>
+        <h3>Handheld QR scanners</h3>
+        <p class="hint" style="margin:0">USB or Bluetooth QR scanners work on PC and phone. Set the scanner to <b>keyboard mode</b> with <b>Enter</b> after each code, then scan while the Weigh tab is open.</p>
+      </div>
+    </div>
     <div class="grid2">
       <div class="card">
         <h2>Scale connection</h2>
@@ -534,11 +661,23 @@ details p{margin:0 0 8px}
       <details>
         <summary>Tips</summary>
         <p>The scale's own TARE button zeroes the scale. The app's <b>Tare</b> only zeroes this screen, and <b>Clear tare</b> undoes it.</p>
-        <p>Keyboard: <b>Space</b> records a weight or confirms an ingredient, <b>Enter</b> confirms an ingredient, and <b>T</b> tares.</p>
+        <p>Keyboard: <b>Space</b> records a weight or confirms an ingredient, and <b>Enter</b> confirms an ingredient.</p>
+        <p>Each record is saved on the device straight away, so it works with no internet. Press <b>Sync now</b> when you're online to send new records to the Google Sheet. Records already in the sheet are never added twice.</p>
       </details>
     </div>
   </section>
 </main>
+<div class="scanner hidden" id="scanner" role="dialog" aria-modal="true" aria-label="Scan QR code">
+  <div class="scan-box">
+    <video id="scanVideo" playsinline muted></video>
+    <div class="scan-frame"></div>
+    <div class="scan-msg" id="scanMsg">Starting camera…</div>
+    <div class="scan-actions">
+      <button class="btn btn-glass hidden" id="scanTorch">Light</button>
+      <button class="btn btn-cream" id="scanCancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 <script>
 'use strict';
@@ -547,7 +686,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = (v, d=NaN) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
@@ -562,7 +701,11 @@ let toastT;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
 
 /* ---------- settings ---------- */
-const S = Object.assign({ baud:'9600', stableTol:'0.02', stableN:'2', beep:true, target:'', tol:'0.50', autoRec:false, autoMin:'1', label:'', tab:'weigh', pollPreset:'', pollCustom:'', pollMs:'1000' }, store.get('lw.settings', {}));
+const S = Object.assign({ baud:'9600', stableTol:'0.02', stableN:'2', beep:true, target:'', tol:'0.50', autoRec:false, autoMin:'1', label:'', tab:'weigh', pollPreset:'', pollCustom:'', pollMs:'1000',
+  gsUrl:'', gsKey:'', station:'', autoSync:false, gsSheetUrl:'', gsSheetName:'', lastSync:0, syncErr:'',
+  qrRequired:true, qrFields:'Product code, Batch no, Pack size, Part 4, Part 5', qrSep:'-' }, store.get('lw.settings', {}));
+const uid = () => { try{ if (crypto.randomUUID) return crypto.randomUUID(); }catch(e){} return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); };
+if (!S.gsKey) S.gsKey = 'ws-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8);
 const saveS = () => store.set('lw.settings', S);
 
 /* ---------- weight state ---------- */
@@ -940,14 +1083,22 @@ async function refreshReconnect(){
 function tare(){ if (W.gross == null) return toast('No reading to tare yet'); W.tare = W.gross; render(); toast('Display zeroed'); }
 function clearTare(){ W.tare = 0; render(); }
 let LOG = store.get('lw.log', []);
+LOG.forEach(r => { if (!r.id) r.id = uid(); if (r.synced === undefined) r.synced = 0; if (r.code === undefined) r.code = ''; });
+const saveLog = () => store.set('lw.log', LOG);
 function record(src){
   const n = net();
   if (n == null || W.overload) return toast('No weight to record');
   if (W.last && performance.now() - W.last > 3500) return toast('No live reading from the scale');
-  LOG.push({ t:Date.now(), label:S.label || '', w:n, unit:W.unit, stable:W.stable, src:src || 'manual' });
-  store.set('lw.log', LOG); renderLog();
+  const code = currentCode();
+  if (S.qrRequired && !code){ flashQR(); return toast('Scan the can’s QR code first'); }
+  LOG.push({ id:uid(), t:Date.now(), code, label:S.label || '', w:n, unit:W.unit, gross:W.gross, tare:W.tare, stable:W.stable, src:src || 'manual', station:S.station || '', synced:0 });
+  const saved = saveLog();
   beep(1046, .09);
-  toast(`Recorded ${fmt(n)} ${W.unit}` + (W.stable ? '' : ' (still settling)'));
+  if (code) setCode('', true);          // ready for the next can
+  renderLog();
+  toast(saved ? `Recorded ${code ? code + ' · ' : ''}${fmt(n)} ${W.unit}` + (W.stable ? '' : ' (still settling)')
+              : 'Device storage is full! Sync, then press Remove synced on the Log tab.');
+  scheduleAutoSync();
 }
 let autoArmed = true;
 function autoRecord(){
@@ -955,42 +1106,296 @@ function autoRecord(){
   const n = net(); if (n == null || W.overload) return;
   const min = num(S.autoMin, 1);
   if (n < min){ autoArmed = true; return; }
+  if (S.qrRequired && !currentCode()) return;     // wait for the code
   if (autoArmed && W.stable){ autoArmed = false; record('auto'); }
 }
+const dShort = t => { const d = new Date(t); return d.toLocaleDateString([], {day:'2-digit', month:'short'}) + ' ' + d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'}); };
 function renderLog(){
   const body = $('#logBody');
   $('#logCount').textContent = LOG.length ? `· ${LOG.length}` : '';
-  renderRecent();
-  if (!LOG.length){ body.innerHTML = '<tr><td colspan="6" class="empty">No records yet. Press <b>Record weight</b> on the Weigh tab.</td></tr>'; return; }
-  body.innerHTML = LOG.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => {
+  renderRecent(); renderSync(); renderQR();
+  if (!LOG.length){ body.innerHTML = '<tr><td colspan="7" class="empty">No records yet. Scan a can, put it on the scale and press <b>Record weight</b>.</td></tr>'; return; }
+  const rows = [];
+  for (let i = LOG.length - 1; i >= 0 && rows.length < 500; i--){
+    const r = LOG[i];
     const d = new Date(r.t);
-    return `<tr><td class="muted hide-sm">${i + 1}</td><td class="num">${d.toLocaleDateString([], {day:'2-digit', month:'short'})} ${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</td><td>${esc(r.label) || '<span class="muted">—</span>'}</td><td class="r num"><b>${esc(fmt(r.w, decOf(r.w)))}</b> ${esc(r.unit)}</td><td class="hide-sm">${r.stable ? '<span class="tag ok">stable</span>' : '<span class="tag warn">settling</span>'}${r.src === 'auto' ? ' <span class="tag">auto</span>' : r.src === 'formula' ? ' <span class="tag">formula</span>' : ''}</td><td class="r"><button class="btn btn-sm btn-ghost" data-del="${i}" title="Delete" aria-label="Delete">✕</button></td></tr>`;
-  }).join('');
+    rows.push(`<tr><td class="num"><span class="ld"><span class="ldot sdot ${r.synced ? 'ok' : ''}"></span>${d.toLocaleDateString([], {day:'2-digit', month:'short'})}</span> ${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</td><td class="code">${esc(r.code) || '<span class="muted">—</span>'}</td><td class="r num"><b>${esc(fmt(r.w, decOf(r.w)))}</b> ${esc(r.unit)}</td><td class="hide-sm">${esc(r.label)}</td><td class="hide-sm">${r.stable ? '<span class="tag ok">stable</span>' : '<span class="tag warn">settling</span>'}</td><td class="hide-sm">${r.synced ? '<span class="tag ok">✓ synced</span>' : '<span class="tag warn">waiting</span>'}</td><td class="r"><button class="btn btn-sm btn-ghost" data-del="${esc(r.id)}" title="Delete" aria-label="Delete">✕</button></td></tr>`);
+  }
+  if (LOG.length > 500) rows.push(`<tr><td colspan="7" class="empty">Showing the latest 500 of ${LOG.length}. Download a CSV to see all.</td></tr>`);
+  body.innerHTML = rows.join('');
 }
 function renderRecent(){
   const ul = $('#recentList');
-  if (!LOG.length){ ul.innerHTML = '<li class="empty">No records yet. Put something on the scale and press <b>Record weight</b>.</li>'; return; }
+  if (!LOG.length){ ul.innerHTML = '<li class="empty">No records yet. Scan a can, put it on the scale and press <b>Record weight</b>.</li>'; return; }
   ul.innerHTML = LOG.slice(-5).reverse().map(r => {
     const d = new Date(r.t);
-    return `<li><span class="t">${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</span><span class="l">${esc(r.label) || '<span class="muted">No label</span>'}</span><span class="w">${esc(fmt(r.w, decOf(r.w)))} ${esc(r.unit)}</span></li>`;
+    const what = r.code ? `<span class="code">${esc(r.code)}</span>` : (esc(r.label) || '<span class="muted">No code</span>');
+    return `<li><span class="sdot ${r.synced ? 'ok' : ''}" title="${r.synced ? 'Synced' : 'Waiting to sync'}"></span><span class="t">${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</span><span class="l">${what}</span><span class="w">${esc(fmt(r.w, decOf(r.w)))} ${esc(r.unit)}</span></li>`;
   }).join('');
 }
 const decOf = v => { const s = String(v); return s.includes('.') ? Math.max(W.dec, s.split('.')[1].length) : W.dec; };
 function logRows(){
-  return [['No', 'Date', 'Time', 'Label', 'Net weight', 'Unit', 'Stable', 'Source']].concat(LOG.map((r, i) => {
-    const d = new Date(r.t);
-    return [i + 1, d.toLocaleDateString(), d.toLocaleTimeString([], {hour12:false}), r.label, r.w, r.unit, r.stable ? 'yes' : 'no', r.src];
+  const maxParts = Math.max(0, ...LOG.map(r => codeParts(r.code).length));
+  const names = fieldNames(maxParts);
+  return [['Date', 'Time', 'QR code', ...names, 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Synced', 'Record ID']].concat(LOG.map(r => {
+    const d = new Date(r.t), parts = codeParts(r.code);
+    return [d.toLocaleDateString(), d.toLocaleTimeString([], {hour12:false}), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.unit, r.gross ?? '', r.tare ?? '', r.stable ? 'yes' : 'no', r.label || '', r.station || '', r.synced ? 'yes' : 'no', r.id];
   }));
+}
+
+/* ---------- QR code ---------- */
+let CODE = '';
+const currentCode = () => CODE.trim();
+function codeParts(code){
+  code = String(code || '').trim();
+  const sep = S.qrSep || '-';
+  if (!code || !code.includes(sep)) return [];
+  return code.split(sep).map(p => p.trim());
+}
+function fieldNames(n){
+  const names = String(S.qrFields || '').split(',').map(x => x.trim()).filter(Boolean);
+  const fixed = ['Weighed at', 'QR code', 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at', 'Date', 'Time', 'Synced'];
+  const out = [];
+  for (let i = 0; i < n; i++){
+    let nm = names[i] || `Part ${i + 1}`;
+    if (fixed.includes(nm)) nm += ' (QR)';
+    while (out.includes(nm)) nm += ` ${i + 1}`;
+    out.push(nm);
+  }
+  return out;
+}
+function partsHTML(code){
+  const parts = codeParts(code), names = fieldNames(parts.length);
+  return parts.map((p, i) => `<span class="part">${esc(names[i])}<b>${esc(p) || '—'}</b></span>`).join('');
+}
+function setCode(code, silent){
+  code = String(code || '').replace(/[\r\n\t]+/g, '').trim();
+  CODE = code;
+  const inp = $('#qrInput'); if (inp.value !== code) inp.value = code;
+  renderQR();
+  if (!silent && code){
+    beep(1568, .07);
+    try{ if (navigator.vibrate) navigator.vibrate(60); }catch(e){}
+  }
+}
+function renderQR(){
+  const code = currentCode();
+  $('#qrCard').classList.toggle('has-code', !!code);
+  $('#qrClear').classList.toggle('hidden', !code);
+  $('#qrParts').innerHTML = code ? partsHTML(code) : '';
+  const dup = $('#qrDup');
+  const hits = code ? LOG.filter(r => r.code === code) : [];
+  if (hits.length){
+    const last = hits[hits.length - 1];
+    dup.textContent = `⚠ Already recorded ${hits.length === 1 ? 'once' : hits.length + ' times'} · last ${dShort(last.t)} · ${fmt(last.w, decOf(last.w))} ${last.unit}`;
+    dup.classList.remove('hidden');
+  } else dup.classList.add('hidden');
+  const ex = $('#qrExample');
+  if (ex){
+    const sample = code || (LOG.length && [...LOG].reverse().find(r => r.code) || {}).code || '21094-231201001-100g-1-1';
+    ex.innerHTML = `Example: <span class="code">${esc(sample)}</span><div class="qr-parts">${partsHTML(sample) || '<span class="muted">Not split. The whole code goes in one column.</span>'}</div>`;
+  }
+}
+function flashQR(){
+  const c = $('#qrCard'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+  if (S.tab !== 'weigh') selectTab('weigh');
+}
+
+/* camera scanning: built-in reader (Android Chrome) or jsQR (Windows) */
+const SC = { stream:null, timer:null, decode:null, torch:false };
+let decoderP = null;
+const JSQR_URLS = ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+function loadJsQR(){
+  if (window.jsQR) return Promise.resolve();
+  return JSQR_URLS.reduce((p, url) => p.catch(() => new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = url; el.async = true;
+    el.onload = () => window.jsQR ? res() : rej(new Error('qrlib'));
+    el.onerror = () => { el.remove(); rej(new Error('qrlib')); };
+    document.head.appendChild(el);
+  })), Promise.reject(new Error('start'))).catch(() => { throw new Error('qrlib'); });
+}
+function getDecoder(){
+  if (!decoderP) decoderP = (async () => {
+    if ('BarcodeDetector' in window){
+      try{
+        const fmts = await window.BarcodeDetector.getSupportedFormats();
+        if (fmts.includes('qr_code')){
+          const det = new window.BarcodeDetector({ formats:['qr_code'] });
+          return async v => { const r = await det.detect(v); return r && r.length ? r[0].rawValue : null; };
+        }
+      }catch(e){}
+    }
+    await loadJsQR();
+    const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently:true });
+    return v => {
+      const k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
+      const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+      if (cv.width !== w) cv.width = w;
+      if (cv.height !== h) cv.height = h;
+      ctx.drawImage(v, 0, 0, w, h);
+      const img = ctx.getImageData(0, 0, w, h);
+      const r = window.jsQR(img.data, w, h, { inversionAttempts:'attemptBoth' });
+      return r && r.data ? r.data : null;
+    };
+  })().catch(e => { decoderP = null; throw e; });
+  return decoderP;
+}
+function camError(e){
+  const n = (e && (e.name || e.message)) || '';
+  if (/qrlib/.test(n)) return 'The camera QR reader needs internet the first time on this device. Connect once, or use a handheld scanner.';
+  if (/NotAllowed|Permission|Security/i.test(n)) return 'Camera access is blocked. Allow the camera for this site in the browser settings.';
+  if (/NotFound|Overconstrained|DevicesNotFound/i.test(n)) return 'No camera found. Type the code or use a handheld scanner.';
+  if (/NotReadable|TrackStart|Abort/i.test(n)) return 'The camera is being used by another app. Close it and try again.';
+  return 'Could not start the camera.';
+}
+async function openScanner(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('This browser can’t use the camera here. Type the code or use a handheld scanner.');
+  const box = $('#scanner');
+  box.classList.remove('hidden'); document.body.classList.add('no-scroll');
+  $('#scanMsg').textContent = 'Starting camera…'; $('#scanTorch').classList.add('hidden');
+  let stream;
+  try{
+    SC.decode = await getDecoder();
+    stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:720 } } });
+  }catch(e){ closeScanner(); return toast(camError(e)); }
+  if (box.classList.contains('hidden')){ stream.getTracks().forEach(t => t.stop()); return; }   // cancelled meanwhile
+  SC.stream = stream; SC.torch = false;
+  const v = $('#scanVideo'); v.srcObject = stream; v.muted = true;
+  try{ await v.play(); }catch(e){}
+  $('#scanMsg').textContent = 'Point the camera at the QR code';
+  try{ const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; $('#scanTorch').classList.toggle('hidden', !caps.torch); }catch(e){}
+  scanLoop();
+}
+function scanLoop(){
+  clearTimeout(SC.timer);
+  SC.timer = setTimeout(async () => {
+    if (!SC.stream) return;
+    const v = $('#scanVideo');
+    if (v.readyState >= 2 && v.videoWidth){
+      let text = null;
+      try{ text = await SC.decode(v); }catch(e){}
+      if (text && SC.stream){ closeScanner(); setCode(text); toast('Code scanned · put the can on the scale'); return; }
+    }
+    scanLoop();
+  }, 120);
+}
+function closeScanner(){
+  clearTimeout(SC.timer);
+  if (SC.stream){ SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
+  const v = $('#scanVideo'); try{ v.pause(); }catch(e){} v.srcObject = null;
+  $('#scanner').classList.add('hidden'); document.body.classList.remove('no-scroll');
+}
+async function toggleTorch(){
+  if (!SC.stream) return;
+  try{ SC.torch = !SC.torch; await SC.stream.getVideoTracks()[0].applyConstraints({ advanced:[{ torch:SC.torch }] }); $('#scanTorch').textContent = SC.torch ? 'Light off' : 'Light'; }catch(e){ toast('Light not available'); }
+}
+
+/* ---------- Google Sheet sync ---------- */
+let syncing = false, syncT = null;
+const pendingRecs = () => LOG.filter(r => !r.synced);
+const GS_SCRIPT = "/**\n * Weighing Station \u2192 Google Sheet\n *\n * Paste this whole file into your Google Sheet: Extensions \u2192 Apps Script.\n * Then: Deploy \u2192 New deployment \u2192 Web app\n *       Execute as: Me    \u00b7    Who has access: Anyone\n * Copy the Web app URL (ends in /exec) into the app: Settings \u2192 Google Sheet sync.\n *\n * SYNC_KEY must be exactly the same as the \"Sync key\" in the app.\n */\nconst SYNC_KEY = '__SYNC_KEY__';\nconst SHEET_NAME = 'Weighings';\n\n// The app calls this to test the connection.\nfunction doGet(e) {\n  const p = (e && e.parameter) || {};\n  if (p.key !== SYNC_KEY) return reply_({ ok: false, error: 'Wrong sync key' });\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const sh = ss.getSheetByName(SHEET_NAME);\n  return reply_({\n    ok: true,\n    spreadsheet: ss.getName(),\n    url: ss.getUrl(),\n    sheet: SHEET_NAME,\n    rows: sh ? Math.max(0, sh.getLastRow() - 1) : 0\n  });\n}\n\n// The app sends records here when you press Sync.\nfunction doPost(e) {\n  let body;\n  try {\n    body = JSON.parse(e.postData.contents);\n  } catch (err) {\n    return reply_({ ok: false, error: 'Bad request' });\n  }\n  if (body.key !== SYNC_KEY) return reply_({ ok: false, error: 'Wrong sync key' });\n\n  const lock = LockService.getScriptLock();   // two devices syncing at once take turns\n  lock.waitLock(30000);\n  try {\n    return reply_(Object.assign({ ok: true }, append_(body)));\n  } catch (err) {\n    return reply_({ ok: false, error: String((err && err.message) || err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction append_(body) {\n  const columns = body.columns || [];\n  const rows = body.rows || [];\n  const textCols = body.textColumns || [];\n  const dateCols = body.dateColumns || [];\n  if (columns.indexOf('Record ID') < 0) throw new Error('Missing Record ID column');\n\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);\n\n  // Header row: keep existing columns, add any new ones at the end.\n  const lastCol = sh.getLastColumn();\n  let header = lastCol ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String) : [];\n  while (header.length && header[header.length - 1] === '') header.pop();\n  const missing = columns.filter(c => header.indexOf(c) < 0);\n  if (missing.length) {\n    sh.getRange(1, header.length + 1, 1, missing.length).setValues([missing]);\n    header = header.concat(missing);\n    sh.getRange(1, 1, 1, header.length).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n\n  // Records already in the sheet are skipped, so pressing Sync twice is safe.\n  const idCol = header.indexOf('Record ID');\n  const lastRow = sh.getLastRow();\n  const existing = new Set();\n  if (lastRow > 1) {\n    sh.getRange(2, idCol + 1, lastRow - 1, 1).getValues().forEach(r => existing.add(String(r[0])));\n  }\n\n  const idIdx = columns.indexOf('Record ID');\n  const pos = columns.map(c => header.indexOf(c));\n  const syncedCol = header.indexOf('Synced at');\n  const now = new Date();\n  const out = [], added = [], skipped = [];\n  rows.forEach(r => {\n    const id = String(r[idIdx]);\n    if (!id || existing.has(id)) { skipped.push(id); return; }\n    existing.add(id);\n    const row = new Array(header.length).fill('');\n    r.forEach((v, i) => {\n      if (pos[i] < 0) return;\n      if (dateCols.indexOf(columns[i]) >= 0 && v) v = new Date(v);\n      row[pos[i]] = v;\n    });\n    if (syncedCol >= 0) row[syncedCol] = now;\n    out.push(row);\n    added.push(id);\n  });\n\n  if (out.length) {\n    const start = sh.getLastRow() + 1;\n    // Codes stay exactly as scanned (keeps leading zeros); dates show date + time.\n    textCols.forEach(c => {\n      const k = header.indexOf(c);\n      if (k >= 0) sh.getRange(start, k + 1, out.length, 1).setNumberFormat('@');\n    });\n    dateCols.concat(['Synced at']).forEach(c => {\n      const k = header.indexOf(c);\n      if (k >= 0) sh.getRange(start, k + 1, out.length, 1).setNumberFormat('dd-mmm-yyyy hh:mm:ss');\n    });\n    sh.getRange(start, 1, out.length, header.length).setValues(out);\n  }\n\n  return {\n    added: added.length,\n    skipped: skipped.length,\n    ids: added.concat(skipped),\n    spreadsheet: ss.getName(),\n    url: ss.getUrl(),\n    sheet: SHEET_NAME\n  };\n}\n\nfunction reply_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n";
+function sheetPayload(chunk){
+  const maxParts = Math.max(0, ...chunk.map(r => codeParts(r.code).length));
+  const names = fieldNames(maxParts);
+  const columns = ['Weighed at', 'QR code', ...names, 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at'];
+  const rows = chunk.map(r => { const parts = codeParts(r.code);
+    return [new Date(r.t).toISOString(), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.unit || '', r.gross ?? '', r.tare ?? '', r.stable ? 'Yes' : 'No', r.label || '', r.station || '', r.id, '']; });
+  return { action:'append', key:(S.gsKey || '').trim(), columns, rows, textColumns:['QR code', ...names, 'Note', 'Device', 'Record ID'], dateColumns:['Weighed at'] };
+}
+function urlProblem(url){
+  if (!url) return 'Paste the Web app URL first.';
+  if (/\/dev(\?|$)/.test(url)) return 'This is the test URL (ends in /dev). Use the Web app URL from Deploy, which ends in /exec.';
+  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec/.test(url)) return 'This doesn’t look like an Apps Script Web app URL. It should start with https://script.google.com/macros/s/ and end with /exec.';
+  return '';
+}
+async function gsCall(url, opts){
+  let res;
+  try{ res = await fetch(url, Object.assign({ redirect:'follow', cache:'no-store' }, opts)); }
+  catch(e){ throw new Error(navigator.onLine === false ? 'You’re offline. Records are safe on this device.' : 'Couldn’t reach the Google Sheet. Check the internet, the Web app URL, and that the script’s access is “Anyone”.'); }
+  const text = await res.text();
+  let j; try{ j = JSON.parse(text); }catch(e){ throw new Error('Google didn’t answer as expected. Re-deploy the script with “Who has access: Anyone” and check the URL ends in /exec.'); }
+  if (!j.ok) throw new Error(j.error === 'Wrong sync key' ? 'Wrong sync key. It must be the same here and in the script.' : 'Google Sheet error: ' + (j.error || 'unknown'));
+  if (j.url) S.gsSheetUrl = j.url;
+  if (j.spreadsheet) S.gsSheetName = j.spreadsheet;
+  return j;
+}
+async function syncNow(opts){
+  const quiet = !!(opts && opts.quiet);
+  if (syncing) return;
+  const url = (S.gsUrl || '').trim();
+  if (urlProblem(url)){
+    if (!quiet){ toast(url ? urlProblem(url) : 'Set up Google Sheet sync first'); selectTab('settings'); setTimeout(() => $('#gsCard').scrollIntoView({ behavior:'smooth', block:'start' }), 50); }
+    return;
+  }
+  const pending = pendingRecs();
+  if (!pending.length){ if (!quiet) toast('Everything is already in the Google Sheet'); renderSync(); return; }
+  if (navigator.onLine === false){ if (!quiet) toast('You’re offline. Records are saved on this device. Sync when you’re back online.'); renderSync(); return; }
+  syncing = true; renderSync();
+  let done = 0, failed = '';
+  try{
+    for (let i = 0; i < pending.length; i += 200){
+      const chunk = pending.slice(i, i + 200);
+      const j = await gsCall(url, { method:'POST', body:JSON.stringify(sheetPayload(chunk)) });
+      const ids = new Set(j.ids || []), now = Date.now();
+      chunk.forEach(r => { if (ids.has(r.id)){ r.synced = now; done++; } });
+      saveLog();
+    }
+    S.lastSync = Date.now(); S.syncErr = '';
+  }catch(e){ failed = e.message || String(e); S.syncErr = failed; }
+  saveS(); syncing = false;
+  renderLog(); renderGsInfo();
+  if (failed){ if (!quiet) toast(failed); }
+  else if (!quiet || done) toast(`Synced ${done} record${done === 1 ? '' : 's'} to Google Sheet ✓`);
+}
+function scheduleAutoSync(delay){
+  if (!S.autoSync || !(S.gsUrl || '').trim() || navigator.onLine === false) return;
+  clearTimeout(syncT); syncT = setTimeout(() => syncNow({ quiet:true }), delay ?? 4000);
+}
+function renderSync(){
+  const p = pendingRecs().length, total = LOG.length, set = !!(S.gsUrl || '').trim();
+  const off = navigator.onLine === false;
+  let txt, cls;
+  if (syncing){ txt = `Syncing ${p} record${p === 1 ? '' : 's'}…`; cls = 'busy'; }
+  else if (!set){ txt = p ? `${p} record${p === 1 ? '' : 's'} on this device · Google Sheet not set up` : 'Google Sheet sync isn’t set up yet'; cls = 'off'; }
+  else if (p && S.syncErr){ txt = `${p} waiting · last sync failed`; cls = 'bad'; }
+  else if (p){ txt = `${p} record${p === 1 ? '' : 's'} waiting to sync` + (off ? ' · offline' : ''); cls = 'warn'; }
+  else { txt = total ? `All ${total} record${total === 1 ? '' : 's'} synced` + (S.lastSync ? ` · ${dShort(S.lastSync)}` : '') : 'No records yet'; cls = 'ok'; }
+  $$('[data-sync-text]').forEach(el => { el.textContent = txt; el.title = cls === 'bad' ? S.syncErr : ''; });
+  $$('[data-sync-strip]').forEach(el => el.className = 'sync-strip ' + cls);
+  $$('[data-sync]').forEach(b => { b.disabled = syncing; b.textContent = !set ? 'Set up' : syncing ? 'Syncing…' : 'Sync now'; });
+  const badge = $('#logBadge'); badge.textContent = p > 99 ? '99+' : String(p); badge.classList.toggle('hidden', !p);
+}
+function renderGsInfo(msg, ok){
+  const st = $('#gsStatus');
+  if (msg != null){ st.textContent = msg; st.className = 'gs-status ' + (ok ? 'ok' : 'bad'); }
+  else if (S.syncErr && (S.gsUrl || '').trim()){ st.textContent = S.syncErr; st.className = 'gs-status bad'; }
+  else if (S.gsSheetName){ st.textContent = `Connected to “${S.gsSheetName}”` + (S.lastSync ? ` · last sync ${dShort(S.lastSync)}` : ''); st.className = 'gs-status ok'; }
+  else { st.textContent = ''; st.className = 'gs-status'; }
+  const a = $('#gsOpen');
+  if (S.gsSheetUrl && /^https:\/\/docs\.google\.com\//.test(S.gsSheetUrl)){ a.href = S.gsSheetUrl; a.classList.remove('hidden'); } else a.classList.add('hidden');
+}
+async function testSheet(){
+  const url = (S.gsUrl || '').trim(), prob = urlProblem(url);
+  if (prob) return renderGsInfo(prob, false);
+  if (!(S.gsKey || '').trim()) return renderGsInfo('Enter the sync key.', false);
+  renderGsInfo('Testing…', true);
+  try{
+    const j = await gsCall(url + (url.includes('?') ? '&' : '?') + 'action=ping&key=' + encodeURIComponent(S.gsKey.trim()), { method:'GET' });
+    S.syncErr = ''; saveS();
+    renderGsInfo(`✓ Connected to “${j.spreadsheet}” · ${j.rows} record${j.rows === 1 ? '' : 's'} in the ${j.sheet} tab`, true);
+    renderSync();
+  }catch(e){ renderGsInfo(e.message, false); }
 }
 
 /* ---------- export helpers ---------- */
 const toTSV = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
 const toCSV = rows => rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
-async function copyText(text){
-  try{ await navigator.clipboard.writeText(text); toast('Copied — paste into Excel'); return; }catch(e){}
+async function copyText(text, msg){
+  msg = msg || 'Copied — paste into Excel';
+  try{ await navigator.clipboard.writeText(text); toast(msg); return; }catch(e){}
   const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); toast('Copied — paste into Excel'); }catch(e){ toast('Copy failed'); }
+  try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('Copy failed'); }
   ta.remove();
 }
 function download(name, text){
@@ -1243,6 +1648,30 @@ function bindSetting(id, key, type){
   el.addEventListener(type === 'check' ? 'change' : 'input', () => { S[key] = type === 'check' ? el.checked : el.value; saveS(); render(); if (key === 'autoRec') autoArmed = true; });
 }
 bindSetting('label', 'label'); bindSetting('target', 'target'); bindSetting('tol', 'tol');
+bindSetting('gsUrl', 'gsUrl'); bindSetting('gsKey', 'gsKey'); bindSetting('station', 'station'); bindSetting('autoSync', 'autoSync', 'check');
+bindSetting('qrRequired', 'qrRequired', 'check'); bindSetting('qrFields', 'qrFields'); bindSetting('qrSep', 'qrSep');
+['gsUrl', 'gsKey'].forEach(id => $('#' + id).addEventListener('input', () => { S.gsSheetName = ''; S.gsSheetUrl = ''; S.syncErr = ''; saveS(); renderGsInfo(); renderSync(); }));
+['qrFields', 'qrSep'].forEach(id => $('#' + id).addEventListener('input', renderQR));
+$('#autoSync').addEventListener('change', () => { if (S.autoSync) scheduleAutoSync(500); });
+$('#gsTest').addEventListener('click', testSheet);
+$('#gsCopy').addEventListener('click', () => {
+  const key = (S.gsKey || '').trim();
+  if (!key) return toast('Enter a sync key first');
+  copyText(GS_SCRIPT.replace('__SYNC_KEY__', key.replace(/[\\']/g, '')), 'Script copied — paste it into Apps Script');
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-sync]')) syncNow(); });
+window.addEventListener('online', () => { renderSync(); scheduleAutoSync(1500); });
+window.addEventListener('offline', renderSync);
+// QR input
+$('#btnScan').addEventListener('click', openScanner);
+$('#scanCancel').addEventListener('click', closeScanner);
+$('#scanTorch').addEventListener('click', toggleTorch);
+$('#qrInput').addEventListener('input', e => { CODE = e.target.value; renderQR(); });
+$('#qrInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); setCode(e.target.value); e.target.blur(); }
+  else if (e.key === 'Escape'){ setCode('', true); e.target.blur(); }
+});
+$('#qrClear').addEventListener('click', () => setCode('', true));
 bindSetting('autoRec', 'autoRec', 'check'); bindSetting('autoMin', 'autoMin');
 bindSetting('baud', 'baud'); bindSetting('stableTol', 'stableTol'); bindSetting('stableN', 'stableN'); bindSetting('beep', 'beep', 'check');
 bindSetting('pollPreset', 'pollPreset'); bindSetting('pollCustom', 'pollCustom'); bindSetting('pollMs', 'pollMs');
@@ -1257,14 +1686,28 @@ $('#pollTest').addEventListener('click', async () => {
   toast(await sendToScale(cmd) ? 'Command sent — watch the data below' : 'Could not send to the scale');
 });
 // log
-$('#logBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; LOG.splice(+b.dataset.del, 1); store.set('lw.log', LOG); renderLog(); });
+$('#logBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected){ b.dataset.armed = ''; b.textContent = '✕'; } }, 3000); return; }
+  const i = LOG.findIndex(r => r.id === b.dataset.del); if (i < 0) return;
+  const was = LOG[i]; LOG.splice(i, 1); saveLog(); renderLog();
+  toast(was.synced ? 'Removed from this device (still in the Google Sheet)' : 'Record deleted');
+});
+$('#logPrune').addEventListener('click', e => {
+  const b = e.currentTarget, n = LOG.filter(r => r.synced).length;
+  if (!n) return toast('No synced records to remove');
+  if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = `Remove ${n}?`; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Remove synced'; }, 3000); return; }
+  b.dataset.armed = ''; b.textContent = 'Remove synced';
+  LOG = LOG.filter(r => !r.synced); saveLog(); renderLog(); toast(`Removed ${n} synced record${n === 1 ? '' : 's'} from this device`);
+});
 $('#logCopy').addEventListener('click', () => LOG.length ? copyText(toTSV(logRows())) : toast('Log is empty'));
 $('#logCsv').addEventListener('click', () => LOG.length ? download(`weighing-log_${stamp()}.csv`, toCSV(logRows())) : toast('Log is empty'));
 $('#logClear').addEventListener('click', e => {
   const b = e.currentTarget;
   if (!LOG.length) return;
-  if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Tap again to clear'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Clear'; }, 3000); return; }
-  b.dataset.armed = ''; b.textContent = 'Clear'; LOG = []; store.set('lw.log', LOG); renderLog();
+  const p = pendingRecs().length;
+  if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = p ? `${p} not synced! Tap again` : 'Tap again to clear'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Clear all'; }, 3500); return; }
+  b.dataset.armed = ''; b.textContent = 'Clear all'; LOG = []; saveLog(); renderLog();
 });
 // raw
 $('#rawPause').addEventListener('click', e => { rawPaused = !rawPaused; e.currentTarget.textContent = rawPaused ? 'Resume' : 'Pause'; if (!rawPaused) renderRaw(); });
@@ -1329,17 +1772,38 @@ $('#sStop').addEventListener('click', finishEarly);
 $('#dCopy').addEventListener('click', () => copyText(toTSV(reportTable())));
 $('#dCsv').addEventListener('click', () => download(`batch_${safeName(RUN.name) || 'formula'}_${stamp()}.csv`, toCSV(reportTable())));
 $('#dLog').addEventListener('click', () => {
-  RUN.items.forEach((it, i) => { const a = RUN.actual[i]; if (typeof a === 'number') LOG.push({ t:RUN.finished || Date.now(), label:`${RUN.name} – ${it.name}`, w:a, unit:W.unit, stable:true, src:'formula' }); });
-  store.set('lw.log', LOG); renderLog(); toast('Added to weighing log');
+  RUN.items.forEach((it, i) => { const a = RUN.actual[i]; if (typeof a === 'number') LOG.push({ id:uid(), t:RUN.finished || Date.now(), code:'', label:`${RUN.name} – ${it.name}`, w:a, unit:W.unit, stable:true, src:'formula', station:S.station || '', synced:0 }); });
+  saveLog(); renderLog(); toast('Added to weighing log'); scheduleAutoSync();
 });
 $('#dEdit').addEventListener('click', () => { RUN = null; saveRun(); renderFormula(); });
 $('#dAgain').addEventListener('click', () => { RUN = null; saveRun(); startBatch(); });
 // keep buttons from holding focus so Space/Enter shortcuts stay predictable
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); });
+const KB = { buf:'', last:0, slow:0, t:null };
+function wedgeDone(){
+  clearTimeout(KB.t);
+  const c = KB.buf, ok = c.length >= 4 && KB.slow <= 1;
+  KB.buf = ''; KB.slow = 0;
+  if (!ok) return false;
+  setCode(c);
+  if (S.tab !== 'weigh' && !(RUN && !RUN.done)) selectTab('weigh');
+  toast('Code scanned · put the can on the scale');
+  return true;
+}
 document.addEventListener('keydown', e => {
+  if (!$('#scanner').classList.contains('hidden')){ if (e.key === 'Escape') closeScanner(); return; }
   const tag = (e.target.tagName || '').toLowerCase();
   if (['input', 'textarea', 'select'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 't' || e.key === 'T'){ e.preventDefault(); tare(); return; }
+  // A handheld QR scanner "types" the code very fast and ends with Enter (or Tab)
+  const now = performance.now();
+  if (KB.buf && now - KB.last > 200){ KB.buf = ''; KB.slow = 0; }
+  if (e.key.length === 1 && !(e.key === ' ' && !KB.buf)){
+    if (KB.buf && now - KB.last > 60) KB.slow++;
+    KB.buf += e.key; KB.last = now; e.preventDefault();
+    clearTimeout(KB.t); KB.t = setTimeout(() => { if (KB.buf.length >= 6) wedgeDone(); }, 250);
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === 'Tab') && KB.buf){ e.preventDefault(); if (wedgeDone()) return; }
   const running = RUN && !RUN.done && S.tab === 'formula';
   if (e.key === 'Enter' && running){ e.preventDefault(); confirmStep(); return; }
   if (e.key === ' ' || e.code === 'Space'){
@@ -1371,7 +1835,12 @@ if ('serial' in navigator){
   selectTab(['weigh', 'formula', 'log', 'settings'].includes(S.tab) ? S.tab : 'weigh');
   if (RUN && !RUN.bases) RUN.bases = RUN.items.map(() => null);
   pollVis();
-  renderLog(); renderFormula(); renderSaved(); setConnUI();
+  saveS(); saveLog();
+  renderLog(); renderFormula(); renderSaved(); setConnUI(); renderGsInfo();
+  try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  if (pendingRecs().length) scheduleAutoSync(3000);
+  // fetch the camera QR reader once while online so it also works offline later (Windows)
+  if (!('BarcodeDetector' in window) && navigator.onLine !== false && /^https?:$/.test(location.protocol)) setTimeout(() => loadJsQR().catch(() => {}), 4000);
   if (RUN && !RUN.done) toast('Unfinished batch restored — don\'t move the container');
   setupInstall();
 })();

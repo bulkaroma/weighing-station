@@ -1,12 +1,13 @@
 # Weighing Station
 
-Live weighing web app for Bluetooth scales and older RS-232 scales (through a Bluetooth adapter such as HC-05 / HC-06 / BC04-B).
+Scan the QR code on a can, weigh it on a Bluetooth or RS-232 scale, and keep a record that syncs to Google Sheets. Works offline.
 
-- Big live weight display with stable indicator, tare and full screen
-- Target check (in range / under / over)
-- Weighing log with Excel copy and CSV download
-- Formula mode: weighs ingredients one by one from %, grams or parts, with a batch report
-- Works on a Windows PC (Chrome or Edge) and Android phones (Chrome). Can be installed as an app.
+- Scan QR codes with the phone camera, a PC webcam, or a handheld USB/Bluetooth QR scanner
+- Live weight display with stable indicator, tare and target check
+- Every record is saved on the device first (no internet needed), then **Sync now** sends new records to a Google Sheet; records are never added twice
+- The QR code is split into columns (default: Product code, Batch no, Pack size, Part 4, Part 5), editable in Settings
+- Warns when a can's code has already been recorded
+- Formula mode, CSV/Excel export, installable as an app on Android and Windows
 
 No build step and no server code. It's a static site.
 
@@ -15,22 +16,31 @@ No build step and no server code. It's a static site.
 | File | What it is |
 |---|---|
 | `index.html` | The whole app |
+| `google-apps-script.gs` | The script that goes inside your Google Sheet (the app's **Copy setup script** button gives you this with your key filled in) |
+| `sw.js` | Lets the app open and record without internet |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`, `favicon.svg` | App name and icons for "Install app" / "Add to Home screen" |
-| `sw.js` | Lets the app open without internet |
 | `vercel.json` | Hosting settings for Vercel |
 
 ## Deploy on Vercel
 
 1. Upload these files to a GitHub repository (all files at the top level).
-2. On vercel.com: **Add New → Project → Import** the repository.
-3. Framework preset: **Other**. Leave the build and output settings empty. Click **Deploy**.
+2. On vercel.com: **Add New → Project → Import** the repository. Framework preset: **Other**. Click **Deploy**.
 
 Every change pushed to GitHub redeploys automatically.
 
+## Connect a Google Sheet (one time)
+
+1. Create a blank Google Sheet (sheets.new).
+2. **Extensions → Apps Script**, delete what's there.
+3. In the app: **Settings → Google Sheet sync → Copy setup script**, paste it into Apps Script and click **Save**.
+4. **Deploy → New deployment → Web app**, Execute as **Me**, Who has access **Anyone**, then **Deploy** and **Authorize access**.
+5. Copy the Web app URL (ends in `/exec`) into the app and press **Test connection**.
+6. Other devices: same URL and same sync key, and a different device name.
+
+Records go into the **Weighings** tab. Columns: Weighed at, QR code, the code's parts, Net weight, Unit, Gross, App tare, Stable, Note, Device, Record ID, Synced at.
+
 ## Use it
 
-- **Windows:** pair the scale in Bluetooth settings, open the site in Chrome or Edge, click **Connect scale**, and choose the *Outgoing* "Standard Serial over Bluetooth link" COM port.
-- **Android:** pair the scale in Android Bluetooth settings, open the site in Chrome, tap **Connect scale**, and pick the scale.
-- iPhone isn't supported, because iPhone browsers can't use Bluetooth serial.
-
-Records and formulas are saved in the browser on each device. Use **Download CSV** to keep them.
+- **Android:** pair the scale in Bluetooth settings, open the site in Chrome, tap **Connect scale**.
+- **Windows:** pair the scale, open the site in Chrome or Edge, click **Connect scale** and choose the *Outgoing* COM port.
+- iPhone can't connect to the scale (iPhone browsers have no Bluetooth serial).

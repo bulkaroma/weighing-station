@@ -1,7 +1,7 @@
 {
   "name": "Weighing Station",
   "short_name": "Weighing",
-  "description": "Live weighing for Bluetooth and RS-232 scales: big display, tare, target check, formula weighing and logs.",
+  "description": "Scan can QR codes, weigh on a Bluetooth or RS-232 scale, and sync records to Google Sheets. Works offline.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -10,8 +10,23 @@
   "background_color": "#f8f4f2",
   "theme_color": "#4d1018",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
