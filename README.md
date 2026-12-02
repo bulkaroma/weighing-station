@@ -7,6 +7,7 @@ Scan the QR code on a can, weigh it on a Bluetooth or RS-232 scale, and keep a r
 - Every record is saved on the device first (no internet needed), then **Sync now** sends new records to a Google Sheet; records are never added twice
 - The QR code is split into columns (default: Product code, Batch no, Pack size, Part 4, Part 5), editable in Settings
 - Warns when a can's code has already been recorded
+- Detects the scale's TARE / ZERO button: the empty can's weight is captured as the tare and saved with the record (sheet column **Tare weight**)
 - Formula mode, CSV/Excel export, installable as an app on Android and Windows
 
 No build step and no server code. It's a static site.

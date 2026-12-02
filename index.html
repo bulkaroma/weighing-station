@@ -251,6 +251,21 @@ details p{margin:0 0 8px}
 .gs-status.bad{color:var(--bad)}
 .steps{margin:0;padding-left:20px}
 .steps li{margin-bottom:8px}
+/* scale TARE / ZERO button capture */
+.cap-step{margin:-4px 0 14px;font-weight:600;color:var(--m-900)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:1px solid var(--line);background:var(--m-50);border-radius:14px;padding:12px 14px;min-width:0}
+.tile span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tile small{display:block;font-size:12.5px;color:var(--muted)}
+.tile.got{background:var(--ok-bg);border-color:#bfe0cb}
+.tile.got small{color:var(--ok);font-weight:600}
+.cap-events{list-style:none;margin:12px 0 0;padding:0;font-size:13px}
+.cap-events li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.cap-events .t{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.cap-events b{font-variant-numeric:tabular-nums}
+.cap-events .how{color:var(--muted)}
+
 /* camera scanner */
 .scanner{position:fixed;inset:0;z-index:60;background:rgba(26,5,9,.94);display:flex;align-items:center;justify-content:center;padding:20px}
 .scan-box{position:relative;width:100%;max-width:560px;height:min(72vh,600px);border-radius:20px;overflow:hidden;background:#000}
@@ -299,6 +314,8 @@ body.no-scroll{overflow:hidden}
   .scanner{padding:0}
   .scan-box{max-width:none;height:100%;border-radius:0}
   .sync-strip{font-size:13px}
+  .tile b{font-size:24px}
+  .cap-events .how{display:none}
   .ldot{display:inline-block}
   td .ld{display:block;font-size:12px;color:var(--muted)}
   td.code{font-size:12.5px;word-break:break-all}
@@ -380,7 +397,17 @@ body.no-scroll{overflow:hidden}
         <button class="btn btn-glass btn-sm" data-demo="+0.01">+0.01 g</button>
         <button class="btn btn-glass btn-sm" data-demo="-1">−1 g</button>
         <button class="btn btn-glass btn-sm" data-demo="0">Empty</button>
+        <button class="btn btn-cream btn-sm" data-demo="tare">Press TARE on scale</button>
       </div>
+    </div>
+    <div class="card" id="capCard">
+      <div class="card-head"><h2>Scale TARE / ZERO button</h2><button class="btn btn-sm" id="capReset">Reset</button></div>
+      <p class="cap-step" id="capStep"></p>
+      <div class="tiles">
+        <div class="tile" id="capTareTile"><span>Tare weight (empty can)</span><b id="capTare">—</b><small id="capTareInfo">Waiting for TARE</small></div>
+        <div class="tile"><span>Material weight (live)</span><b id="capMat">—</b><small>Scale reading after TARE</small></div>
+      </div>
+      <ul class="cap-events" id="capEvents"></ul>
     </div>
     <div class="sync-strip off" data-sync-strip><span class="ico"></span><span data-sync-text>…</span><button class="btn btn-sm btn-primary" data-sync>Sync now</button></div>
 
@@ -604,6 +631,13 @@ body.no-scroll{overflow:hidden}
           <div><b>Beep</b><span>On record and when a target is reached</span></div>
           <input type="checkbox" class="switch" id="beep" aria-label="Beep">
         </div>
+        <h3>Scale TARE / ZERO button</h3>
+        <div class="toggle-row">
+          <div><b>Watch for TARE / ZERO presses</b><span>Captures the can's weight when TARE is pressed on the scale</span></div>
+          <input type="checkbox" class="switch" id="btnDetect" aria-label="Watch for TARE / ZERO presses">
+        </div>
+        <div class="field"><label for="btnMin">Ignore weights below (g)</label><input class="inp num" id="btnMin" type="number" inputmode="decimal" step="0.1" min="0"></div>
+        <p class="hint" style="margin:-6px 0 14px">The scale doesn't send a "button pressed" message. The app sees the reading jump from a steady weight straight to 0, or the scale switch from GS (gross) to NT (net).</p>
         <h3>App</h3>
         <div class="btn-row"><button class="btn btn-primary hidden" id="btnInstall">Install app</button><span class="muted" id="installNote" style="font-size:13px"></span></div>
       </div>
@@ -661,6 +695,7 @@ body.no-scroll{overflow:hidden}
       <details>
         <summary>Tips</summary>
         <p>The scale's own TARE button zeroes the scale. The app's <b>Tare</b> only zeroes this screen, and <b>Clear tare</b> undoes it.</p>
+        <p><b>TARE on the scale:</b> put the empty can on, press TARE (or ZERO) on the scale and the app saves the can's weight as the tare. Fill the can and press <b>Record weight</b>. Both weights are saved.</p>
         <p>Keyboard: <b>Space</b> records a weight or confirms an ingredient, and <b>Enter</b> confirms an ingredient.</p>
         <p>Each record is saved on the device straight away, so it works with no internet. Press <b>Sync now</b> when you're online to send new records to the Google Sheet. Records already in the sheet are never added twice.</p>
       </details>
@@ -703,7 +738,7 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 /* ---------- settings ---------- */
 const S = Object.assign({ baud:'9600', stableTol:'0.02', stableN:'2', beep:true, target:'', tol:'0.50', autoRec:false, autoMin:'1', label:'', tab:'weigh', pollPreset:'', pollCustom:'', pollMs:'1000',
   gsUrl:'', gsKey:'', station:'', autoSync:false, gsSheetUrl:'', gsSheetName:'', lastSync:0, syncErr:'',
-  qrRequired:true, qrFields:'Product code, Batch no, Pack size, Part 4, Part 5', qrSep:'-' }, store.get('lw.settings', {}));
+  qrRequired:true, qrFields:'Product code, Batch no, Pack size, Part 4, Part 5', qrSep:'-', btnDetect:true, btnMin:'1' }, store.get('lw.settings', {}));
 const uid = () => { try{ if (crypto.randomUUID) return crypto.randomUUID(); }catch(e){} return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); };
 if (!S.gsKey) S.gsKey = 'ws-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8);
 const saveS = () => store.set('lw.settings', S);
@@ -726,12 +761,16 @@ function parseLine(line){
   else if (/\d\s*[A-Z]{0,4}\s*\?/.test(up)) stable = false;                  // Ohaus "?" = unstable
   else if (/UNSTAB|MOTION|(^|[^A-Z])(US|UN|MO)([^A-Z]|$)/.test(up)) stable = false;
   else if (/STAB|(^|[^A-Z])ST([^A-Z]|$)/.test(up)) stable = true;
+  let mode = null;                                                          // GS = gross, NT = net (after TARE)
+  if (/(^|[^A-Z])(NT|NET|N\.W\.?)([^A-Z]|$)/.test(up)) mode = 'net';
+  else if (/(^|[^A-Z])(GS|GROSS|G\.W\.?)([^A-Z]|$)/.test(up)) mode = 'gross';
+  const tareLine = /^(TR|TARE|PT|T)\s*[,:=]/.test(up) || /^(TR|TARE|PT)\s+[-+]?\s*\d/.test(up);   // scale reporting its tare value
   const hasDot = s.includes('.');
   const re = hasDot ? /([-+])?\s*(\d+(?:\.\d+)?)/g : /([-+])?\s*(\d+(?:,\d+)?)/g;
   let best = null, last = null;
   for (const m of s.matchAll(re)){ last = m; if (!best && /[.,]/.test(m[2])) best = m; }
   const m = best || last;
-  if (!m) return { raw:s, value:null, stable };
+  if (!m) return { raw:s, value:null, stable, mode, tareLine };
   const ns = m[2].replace(',', '.');
   let value = parseFloat(ns);
   if (m[1] === '-') value = -value;
@@ -742,7 +781,7 @@ function parseLine(line){
   const um = after.match(/^\s*([a-zA-Z]{1,4}|%)(?![a-zA-Z])/);
   let unit = null;
   if (um && UNITS.includes(um[1].toLowerCase())) unit = um[1].toLowerCase();
-  return { raw:s, value, dec, unit, stable, overload:false };
+  return { raw:s, value, dec, unit, stable, mode, tareLine, overload:false };
 }
 window.parseLine = parseLine;
 
@@ -824,6 +863,7 @@ function handleLine(line){
   const now = performance.now();
   if (r.overload){ W.overload = true; W.last = now; render(); return; }
   if (r.value == null) return;
+  if (r.tareLine){ scaleButton({ kind:'tare', before:r.value, after:null, how:'scale sent its tare value' }); return; }
   W.overload = false;
   W.gross = r.value; W.dec = r.dec;
   if (r.unit) W.unit = r.unit;
@@ -834,9 +874,71 @@ function handleLine(line){
   const calc = W.recent.length >= n && (Math.max(...W.recent) - Math.min(...W.recent)) <= num(S.stableTol, 0.02) + 1e-9;
   W.flag = r.stable !== null;
   W.stable = W.flag ? r.stable : calc;
+  watchButtons(r, now);
   render();
   autoRecord();
   formulaTick();
+}
+
+/* ---------- scale TARE / ZERO button ----------
+   The scale doesn't report key presses. A press shows up as:
+   1. the scale switching from GS (gross) to NT (net), or
+   2. a steady load (not still moving) dropping straight to 0 between two readings.
+   Lifting the can off usually passes through moving / in-between readings, so it is not counted. */
+const BTN = { hist:[], events:[], tare:null, tareT:0, lastEv:-1e9, armed:true };   // armed = false right after a record, until the can is taken off
+function watchButtons(r, now){
+  const hist = BTN.hist, prev = hist[hist.length - 1], prev2 = hist[hist.length - 2];
+  hist.push({ v:r.value, st:r.stable, mode:r.mode, t:now, dec:r.dec });
+  while (hist.length > 6) hist.shift();
+  if (!S.btnDetect || !prev || now - prev.t > 3500 || now - BTN.lastEv < 1200) return;
+  if (r.mode && prev.mode && r.mode !== prev.mode){
+    if (r.mode === 'net') return scaleButton({ kind:'tare', before:prev.v, after:r.value, how:'scale switched to NET' });
+    return scaleButton({ kind:'cleared', before:prev.v, after:r.value, how:'scale back to GROSS' });
+  }
+  const res = Math.pow(10, -(r.dec || 0));
+  const isZero = Math.abs(r.value) <= res * 1.5 + 1e-9;
+  const wasArmed = BTN.armed;
+  if (isZero) BTN.armed = true;            // pan empty (or tared): ready for the next can
+  if (!isZero || r.stable === false) return;
+  const steady = prev.st === true || (prev.st === null && prev2 && Math.abs(prev.v - prev2.v) <= num(S.stableTol, 0.02) + 1e-9);
+  if (!steady) return;
+  const min = Math.max(num(S.btnMin, 1), res * 5);
+  if (prev.v >= min){ if (wasArmed) scaleButton({ kind:'tare', before:prev.v, after:r.value, how:'reading jumped to 0' }); }   // not armed = recorded can being lifted off
+  else if (prev.v <= -min) scaleButton({ kind:'cleared', before:prev.v, after:r.value, how:'tare cleared' });
+}
+function scaleButton(ev){
+  if (!S.btnDetect) return;
+  BTN.lastEv = performance.now();
+  BTN.events.unshift(Object.assign({ t:Date.now(), unit:W.unit, dec:W.dec }, ev));
+  if (BTN.events.length > 5) BTN.events.length = 5;
+  const u = W.unit;
+  if (ev.kind === 'tare'){
+    if (BTN.tare == null){
+      BTN.tare = ev.before; BTN.tareT = Date.now();
+      beep(1318, .1, 2); try{ if (navigator.vibrate) navigator.vibrate(80); }catch(e){}
+      toast(`TARE pressed on the scale · tare ${fmt(ev.before)} ${u} captured`);
+    } else {
+      beep(988, .08);
+      toast(`TARE pressed again · weight before was ${fmt(ev.before)} ${u}`);
+    }
+  } else toast('Scale tare cleared');
+  renderCap();
+}
+function resetCap(){ BTN.tare = null; BTN.tareT = 0; renderCap(); }
+function renderCap(){
+  const card = $('#capCard'); if (!card) return;
+  card.classList.toggle('hidden', !S.btnDetect);
+  if (!S.btnDetect) return;
+  const u = W.unit, has = BTN.tare != null;
+  $('#capTareTile').classList.toggle('got', has);
+  $('#capTare').textContent = has ? `${fmt(BTN.tare)} ${u}` : '—';
+  $('#capTareInfo').textContent = has ? `✓ Captured at ${new Date(BTN.tareT).toLocaleTimeString([], { hour12:false })}` : 'Waiting for TARE';
+  const n = net();
+  $('#capMat').textContent = has && n != null && !W.overload ? `${fmt(n)} ${u}` : '—';
+  $('#capStep').textContent = !conn ? 'Connect the scale, put the empty can on it, then press TARE (or ZERO) on the scale.'
+    : has ? 'Tare captured. Fill the can, then press Record weight.'
+    : 'Put the empty can on the scale, then press TARE (or ZERO) on the scale.';
+  $('#capEvents').innerHTML = BTN.events.map(e => `<li><span class="t">${new Date(e.t).toLocaleTimeString([], { hour12:false })}</span><span>${e.kind === 'tare' ? 'TARE / ZERO pressed' : 'Tare cleared'} · <b>${esc(fmt(e.before, e.dec))} → ${e.after == null ? '0' : esc(fmt(e.after, e.dec))} ${esc(e.unit)}</b> <span class="how">(${esc(e.how)})</span></span></li>`).join('');
 }
 
 /* ---------- raw monitor ---------- */
@@ -847,7 +949,7 @@ function pushRaw(r){
   let res;
   if (r.overload) res = '<span class="bad">OVERLOAD</span>';
   else if (r.value == null) res = '<span class="bad">no number</span>';
-  else res = '<span class="ok">' + esc(fmt(r.value, r.dec) + ' ' + (r.unit || W.unit)) + (r.stable === true ? ' · stable' : r.stable === false ? ' · moving' : '') + '</span>';
+  else res = '<span class="ok">' + (r.tareLine ? 'tare ' : '') + esc(fmt(r.value, r.dec) + ' ' + (r.unit || W.unit)) + (r.stable === true ? ' · stable' : r.stable === false ? ' · moving' : '') + (r.mode === 'net' ? ' · NET' : r.mode === 'gross' ? ' · GROSS' : '') + '</span>';
   RAW.push(`<span class="ts">${ts}</span>  ${esc(JSON.stringify(r.raw))}  →  ${res}`);
   while (RAW.length > 80) RAW.shift();
   if (!rawPaused && S.tab === 'settings') renderRaw();
@@ -876,6 +978,7 @@ function render(){
   else if (n == null || stale){ b.textContent = conn ? (W.last ? 'NO SIGNAL' : 'WAITING') : 'NO DATA'; b.className = 'chip'; }
   else if (W.stable){ b.textContent = 'STABLE'; b.className = 'chip stable'; }
   else { b.textContent = 'SETTLING'; b.className = 'chip moving'; }
+  renderCap();
   // live weight in the top bar while on other tabs
   $('#miniWeight').textContent = (conn && !stale && n != null && !W.overload && S.tab !== 'weigh') ? `${fmt(n)} ${W.unit}` : '';
   // check-weigh
@@ -1037,11 +1140,11 @@ async function connectBle(){
   }
 }
 /* demo scale: sends a line like "ST,GS,+   35.62 g" once a second */
-const DEMO = { target:0, cur:0, phase:0 };
+const DEMO = { target:0, cur:0, phase:0, offset:0, net:false };
 function setDemo(t){ DEMO.target = Math.max(0, Math.round(t * 100) / 100); DEMO.phase = Math.abs(DEMO.target - DEMO.cur) > 0.3 ? 2 : 1; }
 function connectDemo(){
   resetReadings();
-  DEMO.target = 0; DEMO.cur = 0; DEMO.phase = 0;
+  DEMO.target = 0; DEMO.cur = 0; DEMO.phase = 0; DEMO.offset = 0; DEMO.net = false;
   const c = conn = { type:'demo', state:'open', since:performance.now(), name:'simulated' };
   c.timer = setInterval(() => {
     // like a real scale: a big jump, then a small wobble, then stable
@@ -1050,8 +1153,8 @@ function connectDemo(){
     else if (DEMO.phase === 1) DEMO.cur = DEMO.target + (Math.random() < 0.5 ? -1 : 1) * (0.01 + Math.round(Math.random() * 2) / 100);
     else DEMO.cur = DEMO.target;
     if (DEMO.phase > 0) DEMO.phase--;
-    const v = Math.round(DEMO.cur * 100) / 100;
-    feed(`${moving ? 'US' : 'ST'},GS,${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(2).padStart(8, ' ')} g\r\n`);
+    const v = Math.round((DEMO.cur - DEMO.offset) * 100) / 100;
+    feed(`${moving ? 'US' : 'ST'},${DEMO.net ? 'NT' : 'GS'},${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(2).padStart(8, ' ')} g\r\n`);
   }, 1000);
   setConnUI();
 }
@@ -1091,12 +1194,15 @@ function record(src){
   if (W.last && performance.now() - W.last > 3500) return toast('No live reading from the scale');
   const code = currentCode();
   if (S.qrRequired && !code){ flashQR(); return toast('Scan the can’s QR code first'); }
-  LOG.push({ id:uid(), t:Date.now(), code, label:S.label || '', w:n, unit:W.unit, gross:W.gross, tare:W.tare, stable:W.stable, src:src || 'manual', station:S.station || '', synced:0 });
+  const tareW = S.btnDetect && BTN.tare != null ? BTN.tare : null;
+  LOG.push({ id:uid(), t:Date.now(), code, label:S.label || '', w:n, tareW, unit:W.unit, gross:W.gross, tare:W.tare, stable:W.stable, src:src || 'manual', station:S.station || '', synced:0 });
   const saved = saveLog();
   beep(1046, .09);
   if (code) setCode('', true);          // ready for the next can
+  if (tareW != null) resetCap();
+  BTN.armed = false;                    // lifting this can off is not a TARE press
   renderLog();
-  toast(saved ? `Recorded ${code ? code + ' · ' : ''}${fmt(n)} ${W.unit}` + (W.stable ? '' : ' (still settling)')
+  toast(saved ? `Recorded ${code ? code + ' · ' : ''}${fmt(n)} ${W.unit}` + (tareW != null ? ` (tare ${fmt(tareW)})` : '') + (W.stable ? '' : ' (still settling)')
               : 'Device storage is full! Sync, then press Remove synced on the Log tab.');
   scheduleAutoSync();
 }
@@ -1119,7 +1225,7 @@ function renderLog(){
   for (let i = LOG.length - 1; i >= 0 && rows.length < 500; i--){
     const r = LOG[i];
     const d = new Date(r.t);
-    rows.push(`<tr><td class="num"><span class="ld"><span class="ldot sdot ${r.synced ? 'ok' : ''}"></span>${d.toLocaleDateString([], {day:'2-digit', month:'short'})}</span> ${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</td><td class="code">${esc(r.code) || '<span class="muted">—</span>'}</td><td class="r num"><b>${esc(fmt(r.w, decOf(r.w)))}</b> ${esc(r.unit)}</td><td class="hide-sm">${esc(r.label)}</td><td class="hide-sm">${r.stable ? '<span class="tag ok">stable</span>' : '<span class="tag warn">settling</span>'}</td><td class="hide-sm">${r.synced ? '<span class="tag ok">✓ synced</span>' : '<span class="tag warn">waiting</span>'}</td><td class="r"><button class="btn btn-sm btn-ghost" data-del="${esc(r.id)}" title="Delete" aria-label="Delete">✕</button></td></tr>`);
+    rows.push(`<tr><td class="num"><span class="ld"><span class="ldot sdot ${r.synced ? 'ok' : ''}"></span>${d.toLocaleDateString([], {day:'2-digit', month:'short'})}</span> ${d.toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit'})}</td><td class="code">${esc(r.code) || '<span class="muted">—</span>'}</td><td class="r num"><b>${esc(fmt(r.w, decOf(r.w)))}</b> ${esc(r.unit)}${r.tareW != null ? `<div class="muted" style="font-size:12px">tare ${esc(fmt(r.tareW, decOf(r.tareW)))}</div>` : ''}</td><td class="hide-sm">${esc(r.label)}</td><td class="hide-sm">${r.stable ? '<span class="tag ok">stable</span>' : '<span class="tag warn">settling</span>'}</td><td class="hide-sm">${r.synced ? '<span class="tag ok">✓ synced</span>' : '<span class="tag warn">waiting</span>'}</td><td class="r"><button class="btn btn-sm btn-ghost" data-del="${esc(r.id)}" title="Delete" aria-label="Delete">✕</button></td></tr>`);
   }
   if (LOG.length > 500) rows.push(`<tr><td colspan="7" class="empty">Showing the latest 500 of ${LOG.length}. Download a CSV to see all.</td></tr>`);
   body.innerHTML = rows.join('');
@@ -1137,9 +1243,9 @@ const decOf = v => { const s = String(v); return s.includes('.') ? Math.max(W.de
 function logRows(){
   const maxParts = Math.max(0, ...LOG.map(r => codeParts(r.code).length));
   const names = fieldNames(maxParts);
-  return [['Date', 'Time', 'QR code', ...names, 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Synced', 'Record ID']].concat(LOG.map(r => {
+  return [['Date', 'Time', 'QR code', ...names, 'Net weight', 'Tare weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Synced', 'Record ID']].concat(LOG.map(r => {
     const d = new Date(r.t), parts = codeParts(r.code);
-    return [d.toLocaleDateString(), d.toLocaleTimeString([], {hour12:false}), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.unit, r.gross ?? '', r.tare ?? '', r.stable ? 'yes' : 'no', r.label || '', r.station || '', r.synced ? 'yes' : 'no', r.id];
+    return [d.toLocaleDateString(), d.toLocaleTimeString([], {hour12:false}), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.tareW ?? '', r.unit, r.gross ?? '', r.tare ?? '', r.stable ? 'yes' : 'no', r.label || '', r.station || '', r.synced ? 'yes' : 'no', r.id];
   }));
 }
 
@@ -1154,7 +1260,7 @@ function codeParts(code){
 }
 function fieldNames(n){
   const names = String(S.qrFields || '').split(',').map(x => x.trim()).filter(Boolean);
-  const fixed = ['Weighed at', 'QR code', 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at', 'Date', 'Time', 'Synced'];
+  const fixed = ['Weighed at', 'QR code', 'Net weight', 'Tare weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at', 'Date', 'Time', 'Synced'];
   const out = [];
   for (let i = 0; i < n; i++){
     let nm = names[i] || `Part ${i + 1}`;
@@ -1297,9 +1403,9 @@ const GS_SCRIPT = "/**\n * Weighing Station \u2192 Google Sheet\n *\n * Paste th
 function sheetPayload(chunk){
   const maxParts = Math.max(0, ...chunk.map(r => codeParts(r.code).length));
   const names = fieldNames(maxParts);
-  const columns = ['Weighed at', 'QR code', ...names, 'Net weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at'];
+  const columns = ['Weighed at', 'QR code', ...names, 'Net weight', 'Tare weight', 'Unit', 'Gross', 'App tare', 'Stable', 'Note', 'Device', 'Record ID', 'Synced at'];
   const rows = chunk.map(r => { const parts = codeParts(r.code);
-    return [new Date(r.t).toISOString(), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.unit || '', r.gross ?? '', r.tare ?? '', r.stable ? 'Yes' : 'No', r.label || '', r.station || '', r.id, '']; });
+    return [new Date(r.t).toISOString(), r.code || '', ...names.map((_, i) => parts[i] ?? ''), r.w, r.tareW ?? '', r.unit || '', r.gross ?? '', r.tare ?? '', r.stable ? 'Yes' : 'No', r.label || '', r.station || '', r.id, '']; });
   return { action:'append', key:(S.gsKey || '').trim(), columns, rows, textColumns:['QR code', ...names, 'Note', 'Device', 'Record ID'], dateColumns:['Weighed at'] };
 }
 function urlProblem(url){
@@ -1639,6 +1745,11 @@ $('#btnFs').addEventListener('click', () => {
 $('#demoBar').addEventListener('click', e => {
   const b = e.target.closest('[data-demo]'); if (!b) return;
   const v = b.dataset.demo;
+  if (v === 'tare'){
+    if (DEMO.net && DEMO.target - DEMO.offset <= 0.005){ DEMO.offset = 0; DEMO.net = false; }   // TARE on an empty pan clears it
+    else { DEMO.offset = DEMO.target; DEMO.net = true; }
+    return;
+  }
   setDemo(/^[+-]/.test(v) ? DEMO.target + parseFloat(v) : parseFloat(v));
 });
 // settings inputs
@@ -1649,6 +1760,9 @@ function bindSetting(id, key, type){
 }
 bindSetting('label', 'label'); bindSetting('target', 'target'); bindSetting('tol', 'tol');
 bindSetting('gsUrl', 'gsUrl'); bindSetting('gsKey', 'gsKey'); bindSetting('station', 'station'); bindSetting('autoSync', 'autoSync', 'check');
+bindSetting('btnDetect', 'btnDetect', 'check'); bindSetting('btnMin', 'btnMin');
+$('#btnDetect').addEventListener('change', renderCap);
+$('#capReset').addEventListener('click', () => { BTN.events = []; resetCap(); toast('Ready for the next can'); });
 bindSetting('qrRequired', 'qrRequired', 'check'); bindSetting('qrFields', 'qrFields'); bindSetting('qrSep', 'qrSep');
 ['gsUrl', 'gsKey'].forEach(id => $('#' + id).addEventListener('input', () => { S.gsSheetName = ''; S.gsSheetUrl = ''; S.syncErr = ''; saveS(); renderGsInfo(); renderSync(); }));
 ['qrFields', 'qrSep'].forEach(id => $('#' + id).addEventListener('input', renderQR));
